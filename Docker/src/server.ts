@@ -13,6 +13,21 @@ app.get("/", (req, res) => {
     message: "Docker + TypeScript server is running!",
   });
 });
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "this is a health check endpoint",
+    sucess: true
+  });
+});
+app.get("/api/test", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "test endpoint  started      ",
+    sucess: true
+  });
+});
+
 
 const PORT = process.env.PORT || 3000;
 

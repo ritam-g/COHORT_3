@@ -22,4 +22,4 @@ RUN npm run build
 EXPOSE 3000
 
 # 8. Start the Express server when the container runs
-CMD ["npm", "start"]
+CMD ["npm", "run", "dev"]
