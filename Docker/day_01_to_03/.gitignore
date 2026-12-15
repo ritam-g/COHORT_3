@@ -1,0 +1,5 @@
+
+# Git Auto Commit Generator learned data
+.git-auto-commit/
+node_modules/
+dist/
