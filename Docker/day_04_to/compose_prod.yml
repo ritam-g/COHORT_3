@@ -1,0 +1,56 @@
+# "services" = list of all containers Docker will run
+services:
+
+  # ---------- 1. YOUR NODE/EXPRESS APP ----------
+  server:                       # service name (other containers can reach it by this name)
+    image: ritammaty/cohort-3-docker:latest
+    ports:
+      - "8080:3000"             # HOST:CONTAINER -> open localhost:8080, it goes to port 3000 in the container
+    networks:
+      - production              # join the "production" network to talk to mongo and redis
+    environment:                # NEW: variables sent into the container (like a .env file)
+      - MONGO_URL=mongodb://mongo:27017/app   # app reads this with process.env.MONGO_URL ("mongo" = service name)
+      - REDIS_URL=redis://redis:6379          # app reads this with process.env.REDIS_URL ("redis" = service name)
+    depends_on:                 # wait until mongo and redis pass their healthchecks before starting server
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ---------- 2. MONGODB DATABASE ----------
+  mongo:                        # service name (used as host in the connection string)
+    image: mongo:9              # download the ready-made MongoDB image, version 9
+    healthcheck:                # Docker checks if the container is really working
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+                                # ping the database. Success = healthy
+      interval: 10s             # run this test every 10 seconds
+      timeout: 5s               # if the test takes more than 5 seconds, it counts as failed
+      retries: 3                # 3 failures in a row = "unhealthy"
+    networks:
+      - production              # same network as the server
+    volumes:                    # NEW: save data outside the container
+      - mongo-data:/data/db     # VOLUME_NAME:PATH_IN_CONTAINER (MongoDB keeps its data in /data/db)
+
+  # ---------- 3. REDIS CACHE ----------
+  redis:                        # service name (used as host)
+    image: redis:8              # download the ready-made Redis image, version 8
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+                                # redis replies "PONG" if it is working
+      interval: 10s             # check every 10 seconds
+      timeout: 5s               # fail if no reply in 5 seconds
+      retries: 3                # 3 fails in a row = unhealthy
+    networks:
+      - production              # same network as the server
+    volumes:                    # NEW: save data outside the container
+      - redis-data:/data        # VOLUME_NAME:PATH_IN_CONTAINER (Redis keeps its data in /data)
+
+# "networks" = private networks for containers to talk to each other
+networks:
+  production:                   # name of our network
+    driver: bridge              # default type: private network on your PC, containers find each other by service name
+
+# NEW: "volumes" = declare the named storage places used above
+volumes:
+  mongo-data:                   # storage for MongoDB data
+  redis-data:                   # storage for Redis data
